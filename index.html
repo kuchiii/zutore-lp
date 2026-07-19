@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ズットレ — シンプルな筋トレ記録アプリ</title>
+<meta name="description" content="種目・セット・重量・回数をサッと記録。カレンダー、週別ボリューム、推定1RMと自己ベストで、トレーニングの伸びがひと目でわかる筋トレ記録アプリ「ズットレ」。" />
+<meta name="theme-color" content="#12A594" />
+<link rel="icon" href="assets/icon.png" />
+<link rel="apple-touch-icon" href="assets/icon.png" />
+
+<!-- OGP -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="ズットレ — シンプルな筋トレ記録アプリ" />
+<meta property="og:description" content="サッと記録して、伸びを振り返る。筋トレ記録アプリ「ズットレ」。" />
+<meta property="og:image" content="assets/icon.png" />
+
+<style>
+  :root {
+    --brand: #12A594;
+    --brand-deep: #0B7D6C;
+    --brand-soft: #E3F5F1;
+    --ink: #202730;
+    --ink-2: #5B6672;
+    --bg: #ffffff;
+    --bg-2: #f5f8f7;
+    --card: #ffffff;
+    --line: #e7ecea;
+    --shadow: 0 10px 30px rgba(20, 40, 36, .08);
+    --shadow-lg: 0 24px 60px rgba(20, 40, 36, .14);
+    --radius: 20px;
+    /* body-part accent colors from the app */
+    --c-chest: #E5533C;
+    --c-back:  #3DBE7C;
+    --c-legs:  #C8892B;
+    --c-shoulder: #7C5CC4;
+    --c-arm:   #D4A017;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --brand: #2CC2AE;
+      --brand-deep: #23A895;
+      --brand-soft: #12312C;
+      --ink: #EAF0EE;
+      --ink-2: #9AA7A2;
+      --bg: #0E1513;
+      --bg-2: #131C19;
+      --card: #16201D;
+      --line: #24302C;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, .5);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+                 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1120px, 92vw); margin-inline: auto; }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: .02em; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .nav-links { display: flex; align-items: center; gap: 26px; }
+  .nav-links a { color: var(--ink-2); font-size: 14px; font-weight: 600; }
+  .nav-links a:hover { color: var(--ink); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--brand); color: #fff; font-weight: 700; font-size: 14px;
+    padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow);
+    transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover { background: var(--brand-deep); transform: translateY(-1px); }
+  @media (max-width: 720px) { .nav-links .hide-sm { display: none; } }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; padding: 72px 0 40px; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -20% -10% auto -10%; height: 620px; z-index: -1;
+    background:
+      radial-gradient(600px 340px at 78% 8%, color-mix(in srgb, var(--brand) 26%, transparent), transparent 70%),
+      radial-gradient(520px 320px at 12% 30%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 72%);
+  }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--brand-soft); color: var(--brand-deep);
+    font-weight: 700; font-size: 13px; padding: 6px 13px; border-radius: 999px; margin-bottom: 20px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 22%, transparent); }
+  h1 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.18; letter-spacing: -.01em; font-weight: 850; }
+  h1 .accent { color: var(--brand); }
+  .lead { margin-top: 20px; font-size: clamp(16px, 2vw, 19px); color: var(--ink-2); max-width: 30em; }
+  .cta-row { margin-top: 30px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .store-badge {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 14px; box-shadow: var(--shadow);
+    transition: transform .15s ease;
+  }
+  .store-badge:hover { transform: translateY(-2px); }
+  .store-badge svg { width: 26px; height: 26px; }
+  .store-badge .sm { font-size: 11px; opacity: .8; line-height: 1.1; }
+  .store-badge .lg { font-size: 18px; font-weight: 700; line-height: 1.1; }
+  .soon-pill { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+
+  .hero-visual { position: relative; display: flex; justify-content: center; }
+  .phone {
+    width: min(300px, 74vw); border-radius: 40px; overflow: hidden;
+    box-shadow: var(--shadow-lg); border: 1px solid var(--line);
+    transform: rotate(2deg); transition: transform .3s ease;
+  }
+  .phone:hover { transform: rotate(0deg) translateY(-4px); }
+  .mascot-note {
+    position: absolute; bottom: 18px; left: -6px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px 16px; box-shadow: var(--shadow); font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .mascot-note .num { color: var(--brand); font-size: 22px; }
+
+  /* ---------- Marquee of body parts ---------- */
+  .parts { margin-top: 46px; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); background: var(--card);
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink-2);
+  }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* ---------- Feature sections ---------- */
+  section { padding: 68px 0; }
+  .section-head { text-align: center; max-width: 640px; margin: 0 auto 52px; }
+  .section-head .kicker { color: var(--brand); font-weight: 800; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  .section-head h2 { font-size: clamp(26px, 3.6vw, 38px); margin-top: 10px; letter-spacing: -.01em; }
+  .section-head p { color: var(--ink-2); margin-top: 14px; }
+
+  .feature { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-bottom: 96px; }
+  .feature:last-child { margin-bottom: 0; }
+  .feature.rev .f-text { order: 2; }
+  .f-text .tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--brand-soft); color: var(--brand-deep); font-weight: 700; font-size: 13px;
+    padding: 6px 13px; border-radius: 999px;
+  }
+  .f-text h3 { font-size: clamp(22px, 3vw, 30px); margin: 16px 0 12px; letter-spacing: -.01em; }
+  .f-text p { color: var(--ink-2); }
+  .f-list { margin-top: 20px; display: grid; gap: 12px; }
+  .f-list li { list-style: none; display: flex; gap: 12px; align-items: flex-start; }
+  .f-list .ck {
+    flex: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--brand-soft); color: var(--brand-deep);
+    display: grid; place-items: center; font-size: 13px; font-weight: 900; margin-top: 3px;
+  }
+  .f-visual { display: flex; justify-content: center; }
+  .f-phone {
+    width: min(280px, 72vw); border-radius: 38px; overflow: hidden;
+    box-shadow: var(--shadow-lg); border: 1px solid var(--line);
+  }
+
+  /* ---------- Stats band ---------- */
+  .band { background: var(--bg-2); border-block: 1px solid var(--line); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
+  .stat .n { font-size: clamp(28px, 4vw, 40px); font-weight: 850; color: var(--brand); letter-spacing: -.02em; }
+  .stat .l { color: var(--ink-2); font-size: 14px; font-weight: 600; margin-top: 4px; }
+
+  /* ---------- CTA ---------- */
+  .cta-final { text-align: center; }
+  .cta-card {
+    background: linear-gradient(135deg, var(--brand), var(--brand-deep));
+    color: #fff; border-radius: 28px; padding: 60px 32px; box-shadow: var(--shadow-lg);
+    position: relative; overflow: hidden;
+  }
+  .cta-card::after {
+    content: ""; position: absolute; inset: auto -60px -80px auto; width: 260px; height: 260px;
+    background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%);
+  }
+  .cta-card img { width: 78px; height: 78px; border-radius: 20px; margin: 0 auto 20px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .cta-card h2 { font-size: clamp(26px, 3.6vw, 36px); }
+  .cta-card p { opacity: .92; margin: 12px auto 26px; max-width: 34em; }
+  .store-badge.light { background: #fff; color: var(--ink); }
+
+  /* ---------- Footer ---------- */
+  footer { padding: 54px 0 40px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; }
+  .foot-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+  .foot-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); font-size: 16px; }
+  .foot-brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .foot-links { display: flex; gap: 22px; flex-wrap: wrap; }
+  .foot-links a:hover { color: var(--ink); }
+  .copyright { margin-top: 30px; font-size: 13px; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 30px; }
+    .lead { margin-inline: auto; }
+    .cta-row { justify-content: center; }
+    .parts { justify-content: center; }
+    .feature, .feature.rev { grid-template-columns: 1fr; gap: 30px; text-align: center; }
+    .feature.rev .f-text { order: 0; }
+    .f-list { text-align: left; max-width: 380px; margin-inline: auto; }
+    .stats { grid-template-columns: repeat(2, 1fr); gap: 32px 20px; }
+    .hero-visual { order: -1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="assets/icon.png" alt="ズットレ" /> ズットレ</a>
+    <nav class="nav-links">
+      <a href="#features" class="hide-sm">機能</a>
+      <a href="#stats" class="hide-sm">特徴</a>
+      <a href="#support" class="hide-sm">サポート</a>
+      <a class="btn" href="#download">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.1 1.2-.4 2.4-1.1 3.2-.8.9-2 1.6-3.2 1.5-.1-1.2.5-2.4 1.2-3.2.8-.9 2-1.5 3.1-1.5zM20.4 17.2c-.6 1.3-.9 1.9-1.6 3-1 1.6-2.5 3.6-4.3 3.6-1.6 0-2-1-4.2-1s-2.6 1-4.2 1c-1.8 0-3.2-1.8-4.2-3.4C-.7 18-1 13.4 1.1 11c1-1.2 2.5-1.9 4-1.9 1.6 0 2.6 1 4 1 1.3 0 2.1-1 4-1 1.3 0 2.7.7 3.7 1.9-3.3 1.8-2.7 6.5 1.6 8.2z"/></svg>
+        近日公開
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <span class="eyebrow"><span class="dot"></span> App Store 近日公開</span>
+        <h1>サッと記録して、<br><span class="accent">伸び</span>を振り返る。</h1>
+        <p class="lead">
+          種目・セット・重量・回数を、めんどうな操作なしで記録。
+          カレンダー・週別ボリューム・推定1RMで、あなたの成長がひと目でわかる筋トレ記録アプリ。
+        </p>
+        <div class="cta-row" id="download">
+          <a class="store-badge" href="#" aria-label="App Store（近日公開）">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.1 1.2-.4 2.4-1.1 3.2-.8.9-2 1.6-3.2 1.5-.1-1.2.5-2.4 1.2-3.2.8-.9 2-1.5 3.1-1.5zM20.4 17.2c-.6 1.3-.9 1.9-1.6 3-1 1.6-2.5 3.6-4.3 3.6-1.6 0-2-1-4.2-1s-2.6 1-4.2 1c-1.8 0-3.2-1.8-4.2-3.4C-.7 18-1 13.4 1.1 11c1-1.2 2.5-1.9 4-1.9 1.6 0 2.6 1 4 1 1.3 0 2.1-1 4-1 1.3 0 2.7.7 3.7 1.9-3.3 1.8-2.7 6.5 1.6 8.2z"/></svg>
+            <span><span class="sm">まもなく登場</span><br><span class="lg">App Store</span></span>
+          </a>
+          <span class="soon-pill">iPhone対応・無料予定</span>
+        </div>
+
+        <div class="parts" aria-label="部位別に色分け">
+          <span class="chip"><i style="background:var(--c-chest)"></i>胸</span>
+          <span class="chip"><i style="background:var(--c-back)"></i>背中</span>
+          <span class="chip"><i style="background:var(--c-legs)"></i>脚</span>
+          <span class="chip"><i style="background:var(--c-shoulder)"></i>肩</span>
+          <span class="chip"><i style="background:var(--c-arm)"></i>腕</span>
+          <span class="chip" style="color:var(--brand-deep)">…部位別に色分け</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img class="phone" src="assets/shots/today.png" alt="ズットレのホーム画面。今月のトレーニング日数、今週の伸び、自己ベスト更新が表示されている。" />
+        <div class="mascot-note"><span class="num">+11.7</span><span>今週のBIG3合計<br>先週比 kg⤴</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Features</div>
+        <h2>記録はシンプルに。振り返りはリッチに。</h2>
+        <p>毎日の入力はストレスなく。データがたまるほど、あなたのトレーニングが面白くなります。</p>
+      </div>
+
+      <!-- 1: Today -->
+      <div class="feature">
+        <div class="f-text">
+          <span class="tag">🏠 今日</span>
+          <h3>開いてすぐ、今日のトレへ。</h3>
+          <p>今月のトレーニング日数、前回トレ日、直近の記録をホームに集約。ワンタップで種目選択→記録まで最短ルート。</p>
+          <ul class="f-list">
+            <li><span class="ck">✓</span><span>「今日のトレーニングを始める」でサッと記録開始</span></li>
+            <li><span class="ck">✓</span><span>今週の伸び・自己ベスト更新をハイライト表示</span></li>
+            <li><span class="ck">✓</span><span>直近のトレーニングをカレンダー付きで一覧</span></li>
+          </ul>
+        </div>
+        <div class="f-visual"><img class="f-phone" src="assets/shots/today.png" alt="今日の画面" /></div>
+      </div>
+
+      <!-- 2: Calendar -->
+      <div class="feature rev">
+        <div class="f-text">
+          <span class="tag">📅 カレンダー</span>
+          <h3>いつ・どこを鍛えたか、ひと目で。</h3>
+          <p>月間カレンダーに記録を部位別カラーで表示。日付をタップすれば、その日の種目・セット・重量・回数まで確認できます。</p>
+          <ul class="f-list">
+            <li><span class="ck">✓</span><span>胸・背中・脚・肩・腕を色で区別</span></li>
+            <li><span class="ck">✓</span><span>今月の記録日数がすぐわかる</span></li>
+            <li><span class="ck">✓</span><span>日別に「3種目 / 9セット」まで掘り下げ</span></li>
+          </ul>
+        </div>
+        <div class="f-visual"><img class="f-phone" src="assets/shots/calendar.png" alt="カレンダー画面" /></div>
+      </div>
+
+      <!-- 3: Volume -->
+      <div class="feature">
+        <div class="f-text">
+          <span class="tag">📈 ボリューム</span>
+          <h3>「先週より積めてる？」に答える。</h3>
+          <p>種目ごとに週間ボリューム（総挙上量）とセット数を可視化。数字とバーで、積み上げが伸びているか一目で判断できます。</p>
+          <ul class="f-list">
+            <li><span class="ck">✓</span><span>種目別・週別のボリューム推移</span></li>
+            <li><span class="ck">✓</span><span>ボリューム / セット数を切り替え</span></li>
+            <li><span class="ck">✓</span><span>「今週」バッジで現在地がわかる</span></li>
+          </ul>
+        </div>
+        <div class="f-visual"><img class="f-phone" src="assets/shots/volume.png" alt="ボリューム画面" /></div>
+      </div>
+
+      <!-- 4: My Record -->
+      <div class="feature rev">
+        <div class="f-text">
+          <span class="tag">🏆 マイ記録</span>
+          <h3>BIG3の実力を、数字とレベルで。</h3>
+          <p>ベンチ・スクワット・デッドリフトの推定1RM、体重比、初級〜上級のレベル判定を自動計算。次のレベルまであと何kgかも表示します。</p>
+          <ul class="f-list">
+            <li><span class="ck">✓</span><span>推定1RM・体重比を自動算出</span></li>
+            <li><span class="ck">✓</span><span>初級／中級／上級のレベル判定と★</span></li>
+            <li><span class="ck">✓</span><span>自己ベスト更新はトロフィーで祝福</span></li>
+          </ul>
+        </div>
+        <div class="f-visual"><img class="f-phone" src="assets/shots/record.png" alt="マイ記録画面" /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS BAND -->
+  <section id="stats" class="band">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Why ズットレ</div>
+        <h2>続けたくなる、小さな工夫。</h2>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n">4タップ</div><div class="l">で1セット記録</div></div>
+        <div class="stat"><div class="n">推定1RM</div><div class="l">自動で計算</div></div>
+        <div class="stat"><div class="n">部位別</div><div class="l">カラーで一覧</div></div>
+        <div class="stat"><div class="n">オフライン</div><div class="l">端末内に記録</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="cta-final">
+    <div class="wrap">
+      <div class="cta-card">
+        <img src="assets/icon.png" alt="ズットレ アイコン" />
+        <h2>ズットレで、今日から積み上げよう。</h2>
+        <p>まもなく App Store に登場します。公開までもう少しお待ちください。</p>
+        <a class="store-badge light" href="#" aria-label="App Store（近日公開）">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.1 1.2-.4 2.4-1.1 3.2-.8.9-2 1.6-3.2 1.5-.1-1.2.5-2.4 1.2-3.2.8-.9 2-1.5 3.1-1.5zM20.4 17.2c-.6 1.3-.9 1.9-1.6 3-1 1.6-2.5 3.6-4.3 3.6-1.6 0-2-1-4.2-1s-2.6 1-4.2 1c-1.8 0-3.2-1.8-4.2-3.4C-.7 18-1 13.4 1.1 11c1-1.2 2.5-1.9 4-1.9 1.6 0 2.6 1 4 1 1.3 0 2.1-1 4-1 1.3 0 2.7.7 3.7 1.9-3.3 1.8-2.7 6.5 1.6 8.2z"/></svg>
+          <span><span class="sm" style="color:var(--ink-2)">まもなく登場</span><br><span class="lg">App Store</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer id="support">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand"><img src="assets/icon.png" alt="" /> ズットレ</div>
+        <p style="margin-top:10px; max-width: 26em;">種目・セット・重量・回数を記録して、伸びを振り返る筋トレ記録アプリ。</p>
+      </div>
+      <div class="foot-links">
+        <a href="mailto:n.kuchiii@gmail.com">サポート・お問い合わせ</a>
+        <a href="privacy.html">プライバシーポリシー</a>
+        <a href="#top">ページ上部へ</a>
+      </div>
+    </div>
+    <div class="copyright">© 2026 ズットレ. All rights reserved.</div>
+  </div>
+</footer>
+
+</body>
+</html>
