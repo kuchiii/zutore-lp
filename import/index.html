@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ズットレ 記録取り込みフォーム</title>
+<meta name="description" content="他アプリからの乗り換え用。過去のトレーニング記録を入力して、ズットレアプリに取り込むためのJSONを生成します。">
+<meta name="theme-color" content="#12A594">
+<link rel="icon" href="../assets/icon.png">
+<link rel="apple-touch-icon" href="../assets/icon.png">
+<style>
+  :root {
+    --bg: #f5f8f7;
+    --card: #ffffff;
+    --border: #e7ecea;
+    --text: #202730;
+    --muted: #5B6672;
+    --accent: #12A594;
+    --accent-weak: #E3F5F1;
+    --danger: #e5484d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E1513;
+      --card: #16201D;
+      --border: #24302C;
+      --text: #EAF0EE;
+      --muted: #9AA7A2;
+      --accent: #2CC2AE;
+      --accent-weak: #12312C;
+      --danger: #ff6b6f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: none; background: transparent; color: var(--accent); padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  button.btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.btn.ghost { background: var(--accent-weak); color: var(--accent); border-color: transparent; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; white-space: nowrap; }
+  input, select {
+    width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--bg); color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent-weak); border-color: var(--accent); }
+  td .del { border: none; background: transparent; color: var(--danger); font-size: 15px; cursor: pointer; padding: 4px 6px; }
+  col.c-date { width: 150px; } col.c-name { width: 190px; } col.c-cat { width: 96px; }
+  col.c-num { width: 78px; } col.c-side { width: 74px; } col.c-del { width: 40px; }
+  textarea {
+    width: 100%; min-height: 180px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); padding: 10px;
+    font-family: ui-monospace, Menlo, monospace; font-size: 12px; resize: vertical;
+  }
+  .row-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .out-actions { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .toast { color: var(--accent); font-size: 12px; font-weight: 600; align-self: center; }
+  ol.steps { margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+  ol.steps li { margin-bottom: 4px; }
+  .site-header { background: var(--accent); color: #fff; }
+  .site-header .bar {
+    max-width: 960px; margin: 0 auto; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .site-header .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; color: #fff; text-decoration: none; }
+  .site-header .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  .site-header .back { color: #fff; opacity: .92; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .site-header .back:hover { opacity: 1; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="ズットレ"> ズットレ</a>
+    <a class="back" href="../index.html">← トップに戻る</a>
+  </div>
+</header>
+<div class="wrap">
+  <h1>ズットレ 記録取り込みフォーム</h1>
+  <p class="sub">他のアプリからの乗り換え用に、過去のトレーニング記録をここで入力し、生成したJSONをズットレアプリに取り込みます。</p>
+
+  <div class="card">
+    <h2>📝 使い方</h2>
+    <ol class="steps">
+      <li>下の表に過去の記録を入力します（同じ日付・同じ種目を続けて入れるとセット1・2・3…になります）。</li>
+      <li>単位（kg / lb）を選びます。lbで入力してもJSONにはkgで書き出されます。</li>
+      <li>「JSONを生成」→「コピー」または「ダウンロード」。</li>
+      <li>アプリの <b>設定 → データ → 記録を取り込む</b> で貼り付け／ファイル選択して取り込みます。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <span style="font-size:13px;font-weight:600;">重量の単位</span>
+      <span class="seg" id="unit-seg">
+        <button data-unit="kg" class="on">kg</button>
+        <button data-unit="lb">lb</button>
+      </span>
+    </div>
+
+    <h2>💪 筋トレ</h2>
+    <p class="hint">重量は自重種目なら 0 のままでOK。回数（reps）が空の行は無視されます。L/R は片側種目の左右（不要なら「—」）。</p>
+    <div class="table-scroll">
+      <table id="s-table">
+        <colgroup>
+          <col class="c-date"><col class="c-name"><col class="c-cat">
+          <col class="c-num"><col class="c-num"><col class="c-side"><col class="c-del">
+        </colgroup>
+        <thead>
+          <tr><th>日付</th><th>種目</th><th>部位</th><th>回数</th><th>重量</th><th>L/R</th><th></th></tr>
+        </thead>
+        <tbody id="s-body"></tbody>
+      </table>
+    </div>
+    <div class="row-actions">
+      <button class="btn" onclick="addStrengthRow(true)">＋ 行を追加</button>
+      <button class="btn ghost" onclick="for(let i=0;i&lt;5;i++)addStrengthRow(true)">＋ 5行</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🏃 有酸素</h2>
+    <p class="hint">使う項目だけ入れればOK（空欄は未記録として扱われます）。距離はkm、速度はkm/h。</p>
+    <div class="table-scroll">
+      <table id="c-table">
+        <colgroup>
+          <col class="c-date"><col class="c-name"><col class="c-num">
+          <col class="c-num"><col class="c-num"><col class="c-num"><col class="c-del">
+        </colgroup>
+        <thead>
+          <tr><th>日付</th><th>種目</th><th>時間(分)</th><th>速度(km/h)</th><th>傾斜(%)</th><th>距離(km)</th><th></th></tr>
+        </thead>
+        <tbody id="c-body"></tbody>
+      </table>
+    </div>
+    <div class="row-actions">
+      <button class="btn" onclick="addCardioRow(true)">＋ 行を追加</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📦 取り込み用JSON</h2>
+    <div class="out-actions">
+      <button class="btn primary" onclick="generate()">JSONを生成</button>
+      <button class="btn" onclick="copyOut()">コピー</button>
+      <button class="btn" onclick="downloadOut()">ダウンロード(.json)</button>
+      <span class="toast" id="toast"></span>
+    </div>
+    <textarea id="output" placeholder="「JSONを生成」を押すとここに出力されます" spellcheck="false"></textarea>
+  </div>
+</div>
+
+<datalist id="ex-list"></datalist>
+<datalist id="cardio-list"></datalist>
+
+<script>
+// ズットレの既定種目（Categories.swift の DefaultExercises と一致させること）
+const STRENGTH = [
+  ["ベンチプレス","胸"],["インクラインベンチプレス","胸"],["ダンベルプレス","胸"],["インクラインダンベルプレス","胸"],
+  ["ダンベルフライ","胸"],["インクラインダンベルフライ","胸"],["ペックフライ","胸"],["ケーブルクロスオーバー","胸"],
+  ["ディップス","胸"],["プッシュアップ","胸"],["チェストプレス（マシン）","胸"],
+  ["デッドリフト","背中"],["ルーマニアンデッドリフト","背中"],["懸垂（チンニング）","背中"],["ラットプルダウン","背中"],
+  ["ベントオーバーロー","背中"],["Tバーロー","背中"],["シーテッドロー","背中"],["ワンハンドロー","背中"],
+  ["スクワット","脚"],["ブルガリアンスクワット","脚"],["ハックスクワット","脚"],["レッグプレス","脚"],
+  ["ヒップスラスト","脚"],["レッグカール","脚"],["レッグエクステンション","脚"],["レッグアダクション","脚"],
+  ["レッグアブダクション","脚"],["カーフレイズ","脚"],
+  ["オーバーヘッドプレス（OHP）","肩"],["ダンベルショルダープレス","肩"],["アーノルドプレス","肩"],["フロントレイズ","肩"],
+  ["サイドレイズ","肩"],["ケーブルサイドレイズ","肩"],["インクラインサイドレイズ","肩"],["リアデルトフライ","肩"],["フェイスプル","肩"],
+  ["バーベルカール","二頭"],["EZバーカール","二頭"],["ダンベルカール","二頭"],["インクラインダンベルカール","二頭"],
+  ["コンセントレーションカール","二頭"],["ハンマーカール","二頭"],["ケーブルカール","二頭"],
+  ["ケーブルプレスダウン","三頭"],["スカルクラッシャー","三頭"],["フレンチプレス","三頭"],["ケーブルオーバーヘッドエクステンション","三頭"],
+  ["クランチ","腹"],["アブローラー","腹"],["レッグレイズ","腹"],["ハンギングレッグレイズ","腹"],
+  ["ケーブルクランチ","腹"],["アブドミナル","腹"],["プランク","腹"],["サイドベント","腹"],
+];
+const CARDIO = ["ウォーキング","ランニング","サイクリング","クロストレーナー","ローイング","ステアクライマー","HIIT"];
+const SELECTABLE = ["胸","背中","脚","肩","二頭","三頭","腹","有酸素","他"];
+const EX_CAT = Object.fromEntries(STRENGTH);
+const LB_PER_KG = 2.20462; // アプリ本体と統一
+let currentUnit = "kg";
+
+// datalist
+document.getElementById("ex-list").innerHTML = STRENGTH.map(e => `<option value="${e[0]}">`).join("");
+document.getElementById("cardio-list").innerHTML = CARDIO.map(n => `<option value="${n}">`).join("");
+
+function catSelect(v) {
+  return `<select data-f="category">` +
+    SELECTABLE.map(c => `<option ${c===v?"selected":""}>${c}</option>`).join("") + `</select>`;
+}
+function sideSelect() {
+  return `<select data-f="side"><option value="">—</option><option value="L">L 左</option><option value="R">R 右</option></select>`;
+}
+
+function addStrengthRow(copy) {
+  const body = document.getElementById("s-body");
+  const last = body.lastElementChild;
+  const tr = document.createElement("tr");
+  tr.className = "s-row";
+  tr.innerHTML =
+    `<td><input type="date" data-f="date"></td>` +
+    `<td><input list="ex-list" data-f="name" placeholder="種目名"></td>` +
+    `<td>${catSelect("他")}</td>` +
+    `<td><input type="number" inputmode="numeric" data-f="reps" placeholder="回" min="0"></td>` +
+    `<td><input type="number" inputmode="decimal" data-f="weight" placeholder="0" min="0" step="0.5"></td>` +
+    `<td>${sideSelect()}</td>` +
+    `<td><button class="del" title="削除" onclick="this.closest('tr').remove()">✕</button></td>`;
+  body.appendChild(tr);
+  const nameEl = tr.querySelector('[data-f=name]');
+  const catEl = tr.querySelector('[data-f=category]');
+  nameEl.addEventListener("change", () => { const c = EX_CAT[nameEl.value.trim()]; if (c) catEl.value = c; });
+  if (copy && last) {
+    tr.querySelector('[data-f=date]').value = last.querySelector('[data-f=date]').value;
+    const ln = last.querySelector('[data-f=name]').value;
+    nameEl.value = ln;
+    catEl.value = last.querySelector('[data-f=category]').value;
+  }
+  return tr;
+}
+
+function addCardioRow(copy) {
+  const body = document.getElementById("c-body");
+  const last = body.lastElementChild;
+  const tr = document.createElement("tr");
+  tr.className = "c-row";
+  tr.innerHTML =
+    `<td><input type="date" data-f="date"></td>` +
+    `<td><input list="cardio-list" data-f="name" placeholder="種目名"></td>` +
+    `<td><input type="number" inputmode="decimal" data-f="dur" placeholder="分" min="0" step="1"></td>` +
+    `<td><input type="number" inputmode="decimal" data-f="speed" placeholder="km/h" min="0" step="0.1"></td>` +
+    `<td><input type="number" inputmode="decimal" data-f="incline" placeholder="%" min="0" step="0.5"></td>` +
+    `<td><input type="number" inputmode="decimal" data-f="dist" placeholder="km" min="0" step="0.1"></td>` +
+    `<td><button class="del" title="削除" onclick="this.closest('tr').remove()">✕</button></td>`;
+  body.appendChild(tr);
+  if (copy && last) {
+    tr.querySelector('[data-f=date]').value = last.querySelector('[data-f=date]').value;
+  }
+  return tr;
+}
+
+// 単位トグル
+document.getElementById("unit-seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  currentUnit = b.dataset.unit;
+  document.querySelectorAll("#unit-seg button").forEach(x => x.classList.toggle("on", x === b));
+});
+
+function numOrNull(v) { const x = parseFloat(v); return isNaN(x) ? null : x; }
+
+function generate() {
+  const byDate = {};
+  document.querySelectorAll("#s-body .s-row").forEach(tr => {
+    const date = tr.querySelector('[data-f=date]').value.trim();
+    const name = tr.querySelector('[data-f=name]').value.trim();
+    const reps = parseInt(tr.querySelector('[data-f=reps]').value, 10);
+    if (!date || !name || isNaN(reps) || reps <= 0) return;
+    let weight = parseFloat(tr.querySelector('[data-f=weight]').value);
+    if (isNaN(weight) || weight < 0) weight = 0;
+    if (currentUnit === "lb") weight = Math.round(weight / LB_PER_KG * 100) / 100;
+    const side = tr.querySelector('[data-f=side]').value || null;
+    const category = tr.querySelector('[data-f=category]').value || "他";
+    if (!byDate[date]) byDate[date] = { order: [], map: {} };
+    const bucket = byDate[date];
+    if (!bucket.map[name]) { bucket.order.push(name); bucket.map[name] = { category, sets: [] }; }
+    bucket.map[name].sets.push({ reps, weight, side });
+  });
+
+  const workouts = Object.keys(byDate).sort().map(date => ({
+    date,
+    exercises: byDate[date].order.map(n => ({
+      name: n, category: byDate[date].map[n].category, sets: byDate[date].map[n].sets
+    }))
+  }));
+
+  const cardio = [];
+  document.querySelectorAll("#c-body .c-row").forEach(tr => {
+    const date = tr.querySelector('[data-f=date]').value.trim();
+    const name = tr.querySelector('[data-f=name]').value.trim();
+    if (!date || !name) return;
+    cardio.push({
+      date, name,
+      durationMin: numOrNull(tr.querySelector('[data-f=dur]').value),
+      speedKmh: numOrNull(tr.querySelector('[data-f=speed]').value),
+      inclinePct: numOrNull(tr.querySelector('[data-f=incline]').value),
+      distanceKm: numOrNull(tr.querySelector('[data-f=dist]').value),
+    });
+  });
+
+  const payload = { schema: "zootre-import", version: 1, unit: "kg", workouts, cardio };
+  document.getElementById("output").value = JSON.stringify(payload, null, 2);
+
+  const total = workouts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + e.sets.length, 0), 0);
+  toast(`生成: ${workouts.length}日 / セット${total} / 有酸素${cardio.length}`);
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  clearTimeout(t._t); t._t = setTimeout(() => t.textContent = "", 4000);
+}
+
+async function copyOut() {
+  const out = document.getElementById("output");
+  if (!out.value) generate();
+  try {
+    await navigator.clipboard.writeText(out.value);
+    toast("コピーしました");
+  } catch (e) {
+    out.select(); document.execCommand("copy"); toast("コピーしました");
+  }
+}
+
+function downloadOut() {
+  const out = document.getElementById("output");
+  if (!out.value) generate();
+  const blob = new Blob([out.value], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "zootre-import.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("ダウンロードしました");
+}
+
+// 初期行
+addStrengthRow(false);
+addCardioRow(false);
+</script>
+</body>
+</html>
