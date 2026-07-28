@@ -1,426 +1,207 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ズットレ 記録取り込みフォーム</title>
-<meta name="description" content="他アプリからの乗り換え用。過去のトレーニング記録を入力して、ズットレアプリに取り込むためのJSONを生成します。">
-<meta name="theme-color" content="#12A594">
-<link rel="icon" href="../assets/icon.png">
-<link rel="apple-touch-icon" href="../assets/icon.png">
-<style>
-  :root {
-    --bg: #f5f8f7; --card: #ffffff; --card-2: #fbfdfc; --border: #e7ecea;
-    --text: #202730; --muted: #5B6672; --accent: #12A594; --accent-weak: #E3F5F1; --danger: #e5484d;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0E1513; --card: #16201D; --card-2: #131C19; --border: #24302C;
-      --text: #EAF0EE; --muted: #9AA7A2; --accent: #2CC2AE; --accent-weak: #12312C; --danger: #ff6b6f;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 0 0 40px;
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.6;
-  }
-  .wrap { max-width: 820px; margin: 0 auto; padding: 16px; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
-  .card h2 { font-size: 15px; margin: 0 0 10px; }
-  .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
-  ol.steps { margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
-  ol.steps li { margin-bottom: 4px; }
-
-  input, select, button, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
-  input, select { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
-  input:focus, select:focus { outline: 2px solid var(--accent-weak); border-color: var(--accent); }
-  button { cursor: pointer; }
-  .btn { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 8px 14px; font-weight: 600; }
-  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .btn.ghost { background: var(--accent-weak); color: var(--accent); border-color: transparent; }
-  .btn.tiny { padding: 4px 10px; font-size: 13px; }
-  .btn.danger { color: var(--danger); border: none; background: transparent; font-size: 16px; padding: 2px 8px; }
-  .btn.danger.txt { font-size: 13px; font-weight: 600; }
-
-  /* header */
-  .site-header { background: var(--accent); color: #fff; }
-  .site-header .bar { max-width: 820px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .site-header .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; color: #fff; text-decoration: none; }
-  .site-header .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  .site-header .back { color: #fff; opacity: .92; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-  .site-header .back:hover { opacity: 1; text-decoration: underline; }
-
-  /* day card */
-  .day { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
-  .day-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-  .day-head .date { font-weight: 700; font-size: 15px; }
-  .day-actions { display: flex; gap: 6px; align-items: center; }
-
-  /* exercise block */
-  .ex { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
-  .ex-head { display: flex; gap: 8px; align-items: center; }
-  .ex-head .ex-select { flex: 1 1 auto; min-width: 0; font-weight: 600; }
-  .ex-custom { margin-top: 8px; width: 100%; }
-  .ex-cat { margin-top: 8px; }
-
-  /* sets */
-  .sets { margin-top: 10px; display: grid; gap: 6px; }
-  .set { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .set .setno { width: 20px; color: var(--muted); font-size: 12px; text-align: right; }
-  .set .w { width: 80px; } .set .r { width: 64px; }
-  .set .unit { color: var(--muted); font-size: 12px; }
-  .set .x { color: var(--muted); }
-  .set .side { width: 84px; }
-  .set-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding-left: 26px; flex-wrap: wrap; }
-  .set-actions .count { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
-  .set-actions .count input { width: 56px; text-align: center; }
-
-  /* cardio */
-  .cardio { margin-top: 10px; display: flex; gap: 10px 14px; flex-wrap: wrap; }
-  .cardio label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-  .cardio input { width: 78px; }
-
-  .add-ex { width: 100%; border: 1px dashed var(--border); background: transparent; color: var(--accent); border-radius: 8px; padding: 8px; font-weight: 600; }
-
-  .footer-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-  .totals { color: var(--muted); font-size: 13px; font-weight: 600; }
-
-  .out-actions { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; align-items: center; }
-  .toast { color: var(--accent); font-size: 12px; font-weight: 600; }
-  textarea { width: 100%; min-height: 150px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); padding: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; resize: vertical; }
-  .row-right { margin-left: auto; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSVから記録を取り込む｜ズットレ</title>
+  <meta name="description" content="他の筋トレアプリから出力したCSVを、ズットレ用の取り込みファイルへ安全に変換します。">
+  <meta name="theme-color" content="#0f9f8f">
+  <link rel="icon" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/icon.png">
+  <link rel="stylesheet" href="import.css">
 </head>
 <body>
-<header class="site-header">
-  <div class="bar">
-    <a class="brand" href="../index.html"><img src="../assets/icon.png" alt="ズットレ"> ズットレ</a>
-    <a class="back" href="../index.html">← トップに戻る</a>
-  </div>
-</header>
+  <header class="site-header">
+    <a class="brand" href="../index.html">
+      <img src="../assets/icon.png" alt="">
+      <span>ズットレ</span>
+    </a>
+    <a class="back" href="../index.html">トップへ</a>
+  </header>
 
-<div class="wrap">
-  <h1>ズットレ 記録取り込みフォーム</h1>
-  <p class="sub">他のアプリからの乗り換え用に、過去のトレーニング記録をここで入力し、生成したJSONをズットレアプリに取り込みます。</p>
-
-  <div class="card">
-    <h2>📝 使い方</h2>
-    <ol class="steps">
-      <li>日ごとに、種目→重量kg×回数（有酸素は時間・距離など）を入力します。</li>
-      <li><b>＋セット</b>や<b>セット数</b>で同じ内容を素早く増やせます。似た日は<b>「この日を複製」</b>で日付だけ変えると速いです。</li>
-      <li>入力は<b>自動保存</b>され、閉じても続きから再開できます。</li>
-      <li>下の<b>「JSONを生成」→「コピー」/「ダウンロード」</b>。</li>
-      <li>アプリの <b>設定 → データ → 記録を取り込む</b> で貼り付け／ファイル選択して取り込みます。</li>
-    </ol>
-  </div>
-
-  <div id="days"></div>
-
-  <div class="footer-actions">
-    <button class="btn primary" id="add-day">＋ 新しい日を追加</button>
-    <span class="totals" id="totals"></span>
-  </div>
-
-  <div class="card">
-    <h2>📦 取り込み用JSON</h2>
-    <div class="out-actions">
-      <button class="btn primary" onclick="generate()">JSONを生成</button>
-      <button class="btn" onclick="copyOut()">コピー</button>
-      <button class="btn" onclick="downloadOut()">ダウンロード(.json)</button>
-      <span class="toast" id="toast"></span>
-      <button class="btn danger txt row-right" onclick="clearAll()">入力を全消去</button>
-    </div>
-    <textarea id="output" placeholder="「JSONを生成」を押すとここに出力されます" spellcheck="false"></textarea>
-  </div>
-</div>
-
-<script>
-// ===== 種目カタログ（Categories.swift の DefaultExercises と一致させること） =====
-const STRENGTH = [
-  ["ベンチプレス","胸"],["インクラインベンチプレス","胸"],["ダンベルプレス","胸"],["インクラインダンベルプレス","胸"],
-  ["ダンベルフライ","胸"],["インクラインダンベルフライ","胸"],["ペックフライ","胸"],["ケーブルクロスオーバー","胸"],
-  ["ディップス","胸"],["プッシュアップ","胸"],["チェストプレス（マシン）","胸"],
-  ["デッドリフト","背中"],["ルーマニアンデッドリフト","背中"],["懸垂（チンニング）","背中"],["ラットプルダウン","背中"],
-  ["ベントオーバーロー","背中"],["Tバーロー","背中"],["シーテッドロー","背中"],["ワンハンドロー","背中"],
-  ["スクワット","脚"],["ブルガリアンスクワット","脚"],["ハックスクワット","脚"],["レッグプレス","脚"],
-  ["ヒップスラスト","脚"],["レッグカール","脚"],["レッグエクステンション","脚"],["レッグアダクション","脚"],
-  ["レッグアブダクション","脚"],["カーフレイズ","脚"],
-  ["オーバーヘッドプレス（OHP）","肩"],["ダンベルショルダープレス","肩"],["アーノルドプレス","肩"],["フロントレイズ","肩"],
-  ["サイドレイズ","肩"],["ケーブルサイドレイズ","肩"],["インクラインサイドレイズ","肩"],["リアデルトフライ","肩"],["フェイスプル","肩"],
-  ["バーベルカール","二頭"],["EZバーカール","二頭"],["ダンベルカール","二頭"],["インクラインダンベルカール","二頭"],
-  ["コンセントレーションカール","二頭"],["ハンマーカール","二頭"],["ケーブルカール","二頭"],
-  ["ケーブルプレスダウン","三頭"],["スカルクラッシャー","三頭"],["フレンチプレス","三頭"],["ケーブルオーバーヘッドエクステンション","三頭"],
-  ["クランチ","腹"],["アブローラー","腹"],["レッグレイズ","腹"],["ハンギングレッグレイズ","腹"],
-  ["ケーブルクランチ","腹"],["アブドミナル","腹"],["プランク","腹"],["サイドベント","腹"],
-];
-const CARDIO = ["ウォーキング","ランニング","サイクリング","クロストレーナー","ローイング","ステアクライマー","HIIT"];
-const UNI = new Set(["ワンハンドロー","ブルガリアンスクワット","ケーブルサイドレイズ","インクラインサイドレイズ","インクラインダンベルカール","コンセントレーションカール"]);
-const CAT_ORDER = ["胸","背中","脚","肩","二頭","三頭","腹","有酸素"];
-const CUSTOM_CATS = ["胸","背中","脚","肩","二頭","三頭","腹","他"];
-
-const CATALOG = [
-  ...STRENGTH.map(([name,cat]) => ({ name, cat, uni: UNI.has(name), cardio: false })),
-  ...CARDIO.map(name => ({ name, cat: "有酸素", uni: false, cardio: true })),
-];
-const BYNAME = Object.fromEntries(CATALOG.map(e => [e.name, e]));
-
-const LS_KEY = "zootre_import_form_v2";
-
-// ===== state =====
-function todayStr() {
-  const d = new Date(); const p = n => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-function addDays(dateStr, n) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() + n);
-  const p = x => String(x).padStart(2, "0");
-  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`;
-}
-function blankSet() { return { weight: null, reps: null, side: null }; }
-function blankCardio() { return { durationMin: null, speedKmh: null, inclinePct: null, distanceKm: null }; }
-function newExercise(name) {
-  const info = name ? BYNAME[name] : null;
-  const ex = {
-    name: name || "", cat: info ? info.cat : "他",
-    isCardio: info ? info.cardio : false, isUni: info ? info.uni : false, custom: false,
-    sets: [], cardioData: blankCardio(),
-  };
-  if (name && !ex.isCardio) ex.sets.push(blankSet());
-  return ex;
-}
-function newDay(date) { return { date: date || todayStr(), exercises: [] }; }
-
-function loadState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(LS_KEY));
-    if (s && Array.isArray(s.days) && s.days.length) return s;
-  } catch (e) {}
-  return { days: [newDay(todayStr())] };
-}
-let state = loadState();
-function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
-
-// ===== rendering =====
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-function v(x) { return (x === null || x === undefined) ? "" : x; }
-const container = document.getElementById("days");
-
-function renderAll() { container.innerHTML = state.days.map(renderDay).join(""); afterRender(); }
-function renderOneDay(d) {
-  const node = container.querySelector(`.day[data-d="${d}"]`);
-  if (node) { node.outerHTML = renderDay(state.days[d], d); afterRender(); }
-  else renderAll();
-}
-function afterRender() { updateTotals(); save(); }
-
-function renderDay(day, d) {
-  return `<div class="day" data-d="${d}">
-    <div class="day-head">
-      <input type="date" class="date" data-d="${d}" data-field="date" value="${esc(day.date)}">
-      <div class="day-actions">
-        <button type="button" class="btn tiny ghost" data-act="dupday" data-d="${d}">この日を複製</button>
-        <button type="button" class="btn danger" title="この日を削除" data-act="delday" data-d="${d}">✕</button>
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">RECORD MIGRATION</p>
+      <h1>これまでの記録を、<br>CSVからまとめて移行</h1>
+      <p class="lead">他アプリのCSVを読み込み、列や種目名を確認して、ズットレ専用の取り込みファイルを作成します。</p>
+      <div class="privacy-note">
+        <span aria-hidden="true">🔒</span>
+        <span><strong>記録は外部送信されません。</strong>変換処理は、このブラウザの中だけで行われます。</span>
       </div>
-    </div>
-    <div class="ex-list">${day.exercises.map((ex, e) => renderExercise(ex, d, e)).join("")}</div>
-    <button type="button" class="add-ex" data-act="addex" data-d="${d}">＋ 種目を追加</button>
-  </div>`;
-}
+    </section>
 
-function renderExercise(ex, d, e) {
-  let body = "";
-  if (ex.custom) body = renderSets(ex, d, e);
-  else if (ex.name) body = ex.isCardio ? renderCardio(ex, d, e) : renderSets(ex, d, e);
-  return `<div class="ex">
-    <div class="ex-head">
-      ${renderExerciseSelect(ex, d, e)}
-      <button type="button" class="btn danger" title="種目を削除" data-act="delex" data-d="${d}" data-e="${e}">✕</button>
-    </div>
-    ${ex.custom ? `<input type="text" class="ex-custom" placeholder="種目名（自由入力）" data-d="${d}" data-e="${e}" data-field="name" value="${esc(ex.name)}">
-      <select class="ex-cat" data-d="${d}" data-e="${e}" data-role="cat">${CUSTOM_CATS.map(c => `<option ${c === ex.cat ? "selected" : ""}>${c}</option>`).join("")}</select>` : ""}
-    ${body}
-  </div>`;
-}
+    <nav class="steps" aria-label="取り込み手順">
+      <div class="step is-current" data-step-marker="1"><span>1</span><small>CSV</small></div>
+      <div class="step" data-step-marker="2"><span>2</span><small>列の確認</small></div>
+      <div class="step" data-step-marker="3"><span>3</span><small>内容確認</small></div>
+      <div class="step" data-step-marker="4"><span>4</span><small>アプリへ</small></div>
+    </nav>
 
-function renderExerciseSelect(ex, d, e) {
-  let opts = `<option value="">種目を選択…</option>`;
-  for (const cat of CAT_ORDER) {
-    const items = CATALOG.filter(x => x.cat === cat);
-    if (!items.length) continue;
-    opts += `<optgroup label="${cat}">` +
-      items.map(x => `<option value="${esc(x.name)}" ${(!ex.custom && x.name === ex.name) ? "selected" : ""}>${esc(x.name)}</option>`).join("") +
-      `</optgroup>`;
-  }
-  opts += `<option value="__custom__" ${ex.custom ? "selected" : ""}>＋ その他（自由入力）</option>`;
-  return `<select class="ex-select" data-d="${d}" data-e="${e}" data-role="pickex">${opts}</select>`;
-}
+    <section class="panel" data-screen="1">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">STEP 1</p>
+          <h2>CSVファイルを選ぶ</h2>
+        </div>
+      </div>
 
-function renderSets(ex, d, e) {
-  const rows = ex.sets.map((s, si) => `<div class="set">
-      <span class="setno">${si + 1}</span>
-      <input type="number" inputmode="decimal" class="w" placeholder="0" min="0" step="0.5" data-d="${d}" data-e="${e}" data-s="${si}" data-field="weight" value="${v(s.weight)}"><span class="unit">kg</span>
-      <span class="x">×</span>
-      <input type="number" inputmode="numeric" class="r" placeholder="回" min="0" step="1" data-d="${d}" data-e="${e}" data-s="${si}" data-field="reps" value="${v(s.reps)}"><span class="unit">回</span>
-      ${ex.isUni ? `<select class="side" data-d="${d}" data-e="${e}" data-s="${si}" data-role="side"><option value="" ${!s.side ? "selected" : ""}>—</option><option value="L" ${s.side === "L" ? "selected" : ""}>L 左</option><option value="R" ${s.side === "R" ? "selected" : ""}>R 右</option></select>` : ""}
-      <button type="button" class="btn danger" title="セット削除" data-act="delset" data-d="${d}" data-e="${e}" data-s="${si}">✕</button>
-    </div>`).join("");
-  return `<div class="sets">${rows}
-    <div class="set-actions">
-      <button type="button" class="btn tiny" data-act="addset" data-d="${d}" data-e="${e}">＋ セット</button>
-      <label class="count">セット数 <input type="number" min="0" max="50" step="1" data-d="${d}" data-e="${e}" data-role="count" value="${ex.sets.length}"></label>
-    </div>
-  </div>`;
-}
+      <label class="drop-zone" id="drop-zone">
+        <input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">
+        <span class="drop-icon" aria-hidden="true">⇧</span>
+        <strong>CSVを選択</strong>
+        <span>または、ここにドラッグ＆ドロップ</span>
+        <small>CSV / TSV・UTF-8 / Shift_JIS対応</small>
+      </label>
 
-function renderCardio(ex, d, e) {
-  const c = ex.cardioData;
-  const f = (field, unit, ph) => `<label>${ph}<input type="number" inputmode="decimal" min="0" step="0.1" data-d="${d}" data-e="${e}" data-cardio="1" data-field="${field}" value="${v(c[field])}">${unit}</label>`;
-  return `<div class="cardio">
-    ${f("durationMin", "分", "時間")}
-    ${f("distanceKm", "km", "距離")}
-    ${f("speedKmh", "km/h", "速度")}
-    ${f("inclinePct", "%", "傾斜")}
-  </div>`;
-}
+      <div class="or"><span>または</span></div>
 
-// ===== mutations =====
-function ensureSet(ex) { if (!ex.isCardio && ex.sets.length === 0) ex.sets.push(blankSet()); }
-function setExercise(d, e, val) {
-  const ex = state.days[d].exercises[e];
-  if (val === "__custom__") { ex.custom = true; ex.name = ""; ex.isCardio = false; ex.isUni = false; ex.cat = "他"; ensureSet(ex); return; }
-  ex.custom = false;
-  const info = BYNAME[val];
-  if (!info) { ex.name = ""; return; }
-  ex.name = info.name; ex.cat = info.cat; ex.isCardio = info.cardio; ex.isUni = info.uni;
-  if (!ex.isCardio) ensureSet(ex);
-}
-function reconcileSets(ex, n) {
-  n = Math.max(0, Math.min(50, n | 0));
-  while (ex.sets.length < n) { const last = ex.sets[ex.sets.length - 1]; ex.sets.push(last ? { weight: last.weight, reps: last.reps, side: last.side } : blankSet()); }
-  while (ex.sets.length > n) ex.sets.pop();
-}
-function dupDay(d) {
-  const copy = JSON.parse(JSON.stringify(state.days[d]));
-  copy.date = addDays(state.days[d].date || todayStr(), 1);
-  state.days.splice(d + 1, 0, copy);
-}
+      <details class="paste-card">
+        <summary>表をコピーして貼り付ける</summary>
+        <p>ExcelやGoogleスプレッドシートで、見出しを含む範囲をコピーして貼り付けられます。</p>
+        <textarea id="paste-input" rows="7" placeholder="date	exercise	weight	reps&#10;2024-01-10	ベンチプレス	60	10"></textarea>
+        <button class="button secondary" id="parse-paste" type="button">貼り付けた表を読み込む</button>
+      </details>
 
-// ===== events =====
-container.addEventListener("click", ev => {
-  const b = ev.target.closest("[data-act]"); if (!b) return;
-  const act = b.dataset.act, d = +b.dataset.d, e = +b.dataset.e, s = +b.dataset.s;
-  if (act === "addex") { state.days[d].exercises.push(newExercise("")); renderOneDay(d); }
-  else if (act === "delex") { state.days[d].exercises.splice(e, 1); renderOneDay(d); }
-  else if (act === "dupday") { dupDay(d); renderAll(); }
-  else if (act === "delday") { state.days.splice(d, 1); if (!state.days.length) state.days.push(newDay(todayStr())); renderAll(); }
-  else if (act === "addset") { reconcileSets(state.days[d].exercises[e], state.days[d].exercises[e].sets.length + 1); renderOneDay(d); }
-  else if (act === "delset") { state.days[d].exercises[e].sets.splice(s, 1); renderOneDay(d); }
-});
+      <div class="help-row">
+        <div>
+          <strong>CSVを持っていない場合</strong>
+          <p>テンプレートへ記録を貼り付けて利用できます。</p>
+        </div>
+        <button class="text-button" id="download-template" type="button">テンプレートCSV</button>
+      </div>
+      <p class="inline-error" id="load-error" role="alert"></p>
+    </section>
 
-container.addEventListener("change", ev => {
-  const t = ev.target, role = t.dataset.role;
-  const d = +t.dataset.d, e = +t.dataset.e, s = +t.dataset.s;
-  if (role === "pickex") { setExercise(d, e, t.value); renderOneDay(d); }
-  else if (role === "cat") { state.days[d].exercises[e].cat = t.value; save(); }
-  else if (role === "side") { state.days[d].exercises[e].sets[s].side = t.value || null; save(); }
-  else if (role === "count") { reconcileSets(state.days[d].exercises[e], parseInt(t.value, 10) || 0); renderOneDay(d); }
-});
+    <section class="panel is-hidden" data-screen="2">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">STEP 2</p>
+          <h2>CSVの列を確認</h2>
+          <p id="file-summary" class="muted"></p>
+        </div>
+        <button class="text-button" data-action="restart" type="button">別のCSV</button>
+      </div>
 
-container.addEventListener("input", ev => {
-  const t = ev.target, f = t.dataset.field; if (!f) return;
-  const d = +t.dataset.d;
-  if (f === "date") { state.days[d].date = t.value; save(); updateTotals(); return; }
-  const e = +t.dataset.e, ex = state.days[d].exercises[e];
-  if (f === "name") { ex.name = t.value.trim(); save(); return; }
-  if (t.dataset.cardio) { ex.cardioData[f] = t.value === "" ? null : parseFloat(t.value); save(); updateTotals(); return; }
-  const s = +t.dataset.s, set = ex.sets[s];
-  if (f === "weight") set.weight = t.value === "" ? null : parseFloat(t.value);
-  if (f === "reps") set.reps = t.value === "" ? null : parseInt(t.value, 10);
-  save(); updateTotals();
-});
+      <div class="settings-grid">
+        <label>
+          <span>日付の並び</span>
+          <select id="date-order">
+            <option value="auto">自動判定</option>
+            <option value="ymd">年 / 月 / 日</option>
+            <option value="mdy">月 / 日 / 年</option>
+            <option value="dmy">日 / 月 / 年</option>
+          </select>
+        </label>
+        <label>
+          <span>重量の単位</span>
+          <select id="default-unit">
+            <option value="kg">kg</option>
+            <option value="lb">lb</option>
+          </select>
+        </label>
+      </div>
 
-document.getElementById("add-day").addEventListener("click", () => {
-  const last = state.days[state.days.length - 1];
-  state.days.push(newDay(last ? addDays(last.date || todayStr(), 1) : todayStr()));
-  const i = state.days.length - 1;
-  // 末尾に1枚だけ追記（全カードの再描画を避け、年単位の入力でも軽快に保つ）
-  container.insertAdjacentHTML("beforeend", renderDay(state.days[i], i));
-  afterRender();
-  container.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "center" });
-});
+      <div class="mapping-intro">
+        <strong>各列が何を表すか選んでください</strong>
+        <p>見出しから自動判定しています。日付と種目名は必須です。</p>
+      </div>
+      <div class="mapping-list" id="mapping-list"></div>
 
-// ===== totals / generate =====
-function cardioHasValue(ex) {
-  const c = ex.cardioData;
-  return [c.durationMin, c.speedKmh, c.inclinePct, c.distanceKm].some(x => x !== null && x !== undefined && x !== "");
-}
-function validSets(ex) { return ex.sets.filter(s => Number.isFinite(s.reps) && s.reps > 0); }
+      <div class="preview-wrap">
+        <p class="table-title">元データの先頭3行</p>
+        <div class="table-scroll"><table id="source-preview"></table></div>
+      </div>
 
-function updateTotals() {
-  let days = 0, exs = 0, sets = 0, cardios = 0;
-  for (const day of state.days) {
-    let has = false;
-    for (const ex of day.exercises) {
-      if (ex.isCardio) { if (cardioHasValue(ex)) { cardios++; has = true; } }
-      else if (ex.name) { const n = validSets(ex).length; if (n) { exs++; sets += n; has = true; } }
-    }
-    if (has && day.date) days++;
-  }
-  document.getElementById("totals").textContent =
-    `累計: ${days}日 / 種目${exs} / セット${sets}` + (cardios ? ` / 有酸素${cardios}` : "");
-}
+      <div class="actions">
+        <button class="button secondary" data-action="back" type="button">戻る</button>
+        <button class="button primary" id="review-button" type="button">内容を確認</button>
+      </div>
+      <p class="inline-error" id="mapping-error" role="alert"></p>
+    </section>
 
-function generate() {
-  const workouts = [], cardio = [];
-  for (const day of state.days) {
-    if (!day.date) continue;
-    const exList = [];
-    for (const ex of day.exercises) {
-      if (ex.isCardio) {
-        if (cardioHasValue(ex)) cardio.push({ date: day.date, name: ex.name, ...ex.cardioData });
-      } else if (ex.name) {
-        const sets = validSets(ex).map(s => ({ reps: s.reps, weight: Number.isFinite(s.weight) ? s.weight : 0, side: ex.isUni ? (s.side || null) : null }));
-        if (sets.length) exList.push({ name: ex.name, category: ex.cat || "他", sets });
-      }
-    }
-    if (exList.length) workouts.push({ date: day.date, exercises: exList });
-  }
-  const payload = { schema: "zootre-import", version: 1, unit: "kg", workouts, cardio };
-  document.getElementById("output").value = JSON.stringify(payload, null, 2);
-  const totalSets = workouts.reduce((a, w) => a + w.exercises.reduce((b, x) => b + x.sets.length, 0), 0);
-  toast(`生成: ${workouts.length}日 / セット${totalSets} / 有酸素${cardio.length}`);
-}
+    <section class="panel is-hidden" data-screen="3">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">STEP 3</p>
+          <h2>取り込む内容を確認</h2>
+        </div>
+      </div>
 
-function toast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg; clearTimeout(t._t); t._t = setTimeout(() => t.textContent = "", 4000);
-}
-async function copyOut() {
-  const out = document.getElementById("output");
-  if (!out.value) generate();
-  try { await navigator.clipboard.writeText(out.value); toast("コピーしました"); }
-  catch (e) { out.select(); document.execCommand("copy"); toast("コピーしました"); }
-}
-function downloadOut() {
-  const out = document.getElementById("output");
-  if (!out.value) generate();
-  const blob = new Blob([out.value], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "zootre-import.json"; a.click();
-  URL.revokeObjectURL(a.href); toast("ダウンロードしました");
-}
-function clearAll() {
-  if (!confirm("入力した記録をすべて消去します。よろしいですか？")) return;
-  state = { days: [newDay(todayStr())] };
-  document.getElementById("output").value = "";
-  renderAll();
-}
+      <div class="summary-grid" id="summary-grid"></div>
 
-renderAll();
-</script>
+      <section class="review-section" id="exercise-section">
+        <div class="section-heading">
+          <div>
+            <h3>種目名の対応</h3>
+            <p>他アプリの種目名を、ズットレ上で表示したい名前へ変更できます。</p>
+          </div>
+        </div>
+        <datalist id="exercise-catalog"></datalist>
+        <div class="exercise-map" id="exercise-map"></div>
+      </section>
+
+      <section class="review-section is-hidden" id="error-section">
+        <div class="section-heading">
+          <div>
+            <h3 class="danger-text">修正が必要な行</h3>
+            <p>このままでは取り込めない行があります。CSVを修正して、もう一度読み込んでください。</p>
+          </div>
+          <button class="text-button danger-text" id="download-errors" type="button">エラーCSV</button>
+        </div>
+        <div class="issue-list" id="error-list"></div>
+      </section>
+
+      <section class="review-section is-hidden" id="warning-section">
+        <div class="section-heading">
+          <div>
+            <h3>確認事項</h3>
+            <p>取り込みはできますが、変換内容を確認してください。</p>
+          </div>
+        </div>
+        <div class="issue-list warnings" id="warning-list"></div>
+      </section>
+
+      <section class="review-section">
+        <h3>変換後のプレビュー</h3>
+        <div class="table-scroll"><table id="normalized-preview"></table></div>
+        <p class="muted preview-caption" id="preview-caption"></p>
+      </section>
+
+      <div class="actions">
+        <button class="button secondary" data-action="back" type="button">列の設定へ</button>
+        <button class="button primary" id="create-file" type="button">取り込みファイルを作成</button>
+      </div>
+    </section>
+
+    <section class="panel complete-panel is-hidden" data-screen="4">
+      <div class="complete-icon" aria-hidden="true">✓</div>
+      <p class="panel-kicker">READY</p>
+      <h2>取り込みファイルができました</h2>
+      <p class="muted" id="complete-summary"></p>
+
+      <div class="next-steps">
+        <strong>次の操作</strong>
+        <ol>
+          <li>下のボタンからファイルを共有または保存</li>
+          <li>共有先で「ズットレ」を選択</li>
+          <li>アプリで最終確認して取り込み</li>
+        </ol>
+      </div>
+
+      <div class="complete-actions">
+        <button class="button primary" id="share-file" type="button">ズットレへ共有</button>
+        <button class="button secondary" id="save-file" type="button">ファイルに保存</button>
+      </div>
+      <p class="muted small" id="share-help">共有にズットレが表示されない場合は、ファイルへ保存してアプリの「記録を取り込む」から選択してください。</p>
+      <button class="text-button" data-action="restart" type="button">別のCSVを変換する</button>
+    </section>
+  </main>
+
+  <footer>
+    <a href="../privacy.html">プライバシーポリシー</a>
+    <span>CSVの内容は端末外へ送信しません</span>
+  </footer>
+
+  <script src="import.js"></script>
 </body>
 </html>
